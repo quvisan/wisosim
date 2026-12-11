@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WiSo-Werk Steine-Erden</title>
-<meta name="claude:search" content="Wirtschaftssimulation im Stil eines Tycoon-Spiels und Lernspiel zur WiSo-Abschlussprüfung für Verfahrensmechaniker in der Steine- und Erdenindustrie. Man gründet ein fiktives Baustoffunternehmen, entwickelt Produkte nach Materialart wie Kies, Splitt oder Transportbeton, Spezifikation und Komponenten, forscht, stellt Personal ein, baut vom Kieswerk zum Industriepark aus und löst WiSo-Fälle; Know-how gibt es für richtige Antworten in der Berufsschule. Dazu Lernquiz, 60-Minuten-Prüfungssimulation mit IHK-Notenschlüssel, Rechner und Spickzettel. Gestaltet wie ein Leitstand mit wachsender Steinbruch-Szene in Sicherheitsgelb und Basalt.">
+<meta name="claude:search" content="Wirtschaftssimulation im Stil eines Tycoon-Spiels und Lernspiel zur WiSo-Abschlussprüfung für Verfahrensmechaniker in der Steine- und Erdenindustrie. Man gründet ein fiktives Baustoffunternehmen, entwickelt Produkte nach Materialart wie Kies, Splitt oder Transportbeton, Spezifikation und Komponenten, forscht, stellt Personal ein, baut vom Kieswerk zum Industriepark aus und löst WiSo-Fälle; Know-how gibt es für richtige Antworten in der Berufsschule. Mit Börse und Aktienkursen der Aktiengesellschaften. Dazu Lernquiz, 60-Minuten-Prüfungssimulation mit IHK-Notenschlüssel, Rechner und Spickzettel. Gestaltet wie ein Leitstand mit wachsender Steinbruch-Szene in Sicherheitsgelb und Basalt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -259,6 +259,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
         <button type="button" data-tab="marketing" aria-pressed="false">Marketing</button>
         <button type="button" data-tab="markt" aria-pressed="false">Markt</button>
         <button type="button" data-tab="finanzen" aria-pressed="false">Finanzen</button>
+        <button type="button" data-tab="boerse" aria-pressed="false">Börse</button>
       </div>
       <div id="gpanel"></div>
     </div>
@@ -668,6 +669,7 @@ details.rev{border-top:1px solid var(--line);padding:10px 0}details.rev summary{
         <p><b>Produktivität</b> = Ausbringungsmenge ÷ Einsatzmenge (z. B. t je Beschäftigtem)<br><b>Wirtschaftlichkeit</b> = Ertrag ÷ Aufwand (über 1 heißt wirtschaftlich)<br><b>Eigenkapitalrentabilität</b> = Gewinn ÷ Eigenkapital × 100<br><b>Umsatzrentabilität</b> = Gewinn ÷ Umsatz × 100</p>
         <p><b>Deckungsbeitrag je Stück</b> = Preis − variable Stückkosten<br><b>Gewinnschwelle</b> = Fixkosten ÷ Deckungsbeitrag je Stück<br><b>Ökonomisches Prinzip:</b> Maximalprinzip (gegebene Mittel, größter Erfolg), Minimalprinzip (gegebenes Ziel, geringste Mittel)<br><b>Geschäftsfähigkeit:</b> unter 7 keine, 7–17 beschränkt, ab 18 voll</p>
       </div>
+      <p style="margin-top:14px"><b>Aktie und Börse:</b> Eine Aktie ist ein Anteil am Grundkapital einer AG. Aktionäre haben Stimmrecht in der Hauptversammlung, Anspruch auf Dividende und ein Bezugsrecht bei neuen Aktien. Börsennotiert sein können nur AG und KGaA. KGV = Kurs ÷ Gewinn je Aktie, Dividendenrendite = Dividende ÷ Kurs × 100, Marktkapitalisierung = Kurs × Aktienzahl.</p>
     </div>
 
     <div class="ks" id="k-wirtschaft">
@@ -926,6 +928,12 @@ const GOALS=[
  {id:'g13',n:'Fünf Produkte gleichzeitig im Sortiment',ok:()=>Object.keys(G.prods).length>=5,rw:{kh:40}},
  {id:'g12',n:'Alle sechs Fachrichtungen im Sortiment',ok:()=>new Set(Object.values(G.prods).map(p=>p.m)).size>=6,rw:{cash:100000}}
 ];
+const STOCKS=[
+ {id:'gw',n:'Grauwacke AG',role:'Konkurrent: Gesteinskörnungen, Beton, Asphalt, Pflaster',p0:42,N:2400000,col:'#c0392b'},
+ {id:'nb',n:'Nordbau AG',role:'Baukonzern, Kunde der Baustoffindustrie',p0:28,N:5000000,col:'#6c7a89'},
+ {id:'zs',n:'Zementwerke Süd AG',role:'Zementhersteller, Zulieferer',p0:55,N:1800000,col:'#1f7a8c'}
+];
+const USN=1000000, USOWN=700000;
 const FORMS={ek:{n:'Einzelunternehmen (e. K.)',k:'e. K.',dispo:30000,loan:60000},gmbh:{n:'GmbH',k:'GmbH',dispo:80000,loan:400000},ag:{n:'Aktiengesellschaft (AG)',k:'AG',dispo:400000,loan:3000000}};
 
 /* ---------- Tycoon: Hilfen und Modell ---------- */
@@ -987,6 +995,33 @@ function rivalsNewGen(first){
   for(const r of RIVALS){const st=G.rivals[r.id];for(const m of r.mk)st.prods[m]={score:clamp(Math.round(expectQ()+rnd(-5,7)+((G.share[m]||0)>0.35?7:0)),24,96),price:+(refP(m)*rnd(0.96,1.08)).toFixed(2),e:Math.round(rnd(0,25))};st.brand=clamp(st.brand+rnd(-3,4)+(G.leader?4:0),25,90);}
   if(!first)feedAdd('info','Die Konkurrenz bringt neue Produktgenerationen heraus. Der Qualitätsstandard steigt auf '+Math.round(expectQ())+' Punkte.');
 }
+const gauss=()=>(Math.random()+Math.random()+Math.random()+Math.random()-2)*1.73;
+const lzF=()=>1/(1+0.08*(G.lz-2));
+const konjAvg=()=>MKT.reduce((a,m)=>a+G.konj[m.id],0)/MKT.length;
+function fairOf(id){
+  const y=G.t/52,k=konjAvg(),l=lzF();
+  if(id==='gw'){let s=0,c=0;for(const m of RIVALS[0].mk){const r=marketSplit(m).rows.find(x=>x.id==='gw');if(r){s+=r.share;c++;}}return 42*(G.rivals.gw.brand/68)*(0.6+(c?s/c:0.3)/0.3*0.4)*k*l*(1+0.03*y);}
+  if(id==='nb')return 28*k*k*l*(1+0.04*y);
+  if(id==='zs')return 55*k*l/G.energy*(1+0.03*y);
+  return Math.max(0.5,(Math.max(G.eq,0)*0.7+Math.max(0,rolling('p'))*11)/USN*l);
+}
+const epsOf=id=>id==='us'?rolling('p')/USN:fairOf(id)/13;
+function initStocks(){
+  G.stocks={};G.depot={};G.dcost={};
+  for(const s of STOCKS){let p=s.p0*rnd(0.94,1.06);const h=[];for(let i=0;i<26;i++){p=Math.max(1,p+(s.p0-p)*0.05+p*0.025*gauss());h.push(+p.toFixed(2));}G.stocks[s.id]={p:h[h.length-1],h,div:0};G.depot[s.id]=0;G.dcost[s.id]=0;}
+}
+function stocksWeek(){
+  for(const id in G.stocks){const s=G.stocks[id],F=fairOf(id),old=s.p;
+    s.p=Math.max(0.2,+(s.p+(F-s.p)*0.05+s.p*(id==='us'?0.035:0.025)*gauss()).toFixed(2));s.h.push(s.p);if(s.h.length>104)s.h.shift();
+    const ch=s.p/old-1;if(Math.abs(ch)>0.08){const n=id==='us'?G.name+' AG':STOCKS.find(x=>x.id===id).n;feedAdd(ch>0?'ok':'bad','Börse: Die Aktie der '+n+' '+(ch>0?'steigt':'fällt')+' um '+nf0.format(Math.abs(ch)*100)+' % auf '+eur2(s.p)+'.');}}
+}
+function trade(id,n){
+  const s=G.stocks[id];if(!s||id==='us')return;
+  if(n>0){const cost=n*s.p,fee=Math.max(5,cost*0.0025);if(G.cash<cost+fee)return toast('Dafür reicht das Geld nicht.');G.cash-=cost+fee;G.depot[id]+=n;G.dcost[id]+=cost;G.wk.sonst+=fee;feedAdd('info','Kauf: '+nf0.format(n)+' Aktien '+STOCKS.find(x=>x.id===id).n+' zu '+eur2(s.p)+' (Gebühr '+eur2(fee)+').');}
+  else{const k=Math.min(-n,G.depot[id]);if(k<=0)return;const pr=k*s.p,fee=Math.max(5,pr*0.0025),avg=G.dcost[id]/G.depot[id],gain=pr-avg*k;G.cash+=pr-fee;G.dcost[id]-=avg*k;G.depot[id]-=k;G.wk.sonst+=fee-gain;feedAdd(gain>=0?'ok':'bad','Verkauf: '+nf0.format(k)+' Aktien '+STOCKS.find(x=>x.id===id).n+' zu '+eur2(s.p)+', '+(gain>=0?'Kursgewinn ':'Kursverlust ')+eur(Math.abs(gain))+'.');}
+  renderAll();
+}
+function spark(arr,col){if(arr.length<2)return '';const mn=Math.min(...arr),mx=Math.max(...arr),r=mx-mn||1;const pts=arr.map((v,i)=>(i/(arr.length-1)*100).toFixed(2)+','+(30-(v-mn)/r*28).toFixed(2)).join(' ');return `<svg viewBox="0 0 100 32" preserveAspectRatio="none" style="width:100%;height:56px;display:block" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;}
 function newGame(){
   const g={v:2,name:'Steinbach Baustoffe',form:'ek',t:0,cash:80000,debt:0,eq:80000,kh:30,brand:5,klima:62,sicher:50,tarif:1,energy:1,lz:2,
     konj:Object.fromEntries(MKT.map(m=>[m.id,1])),site:0,staff:[],nid:1,res:{},resCur:null,unlocked:{sch:true},prods:{},dev:null,
@@ -995,7 +1030,7 @@ function newGame(){
   for(const r of RIVALS)g.rivals[r.id]={brand:r.brand,prods:{}};
   return g;
 }
-function initGame(){G=newGame();addStaff('vm');addStaff('vm');addStaff('az',-52);rivalsNewGen(true);G.cap=capacity();}
+function initGame(){G=newGame();addStaff('vm');addStaff('vm');addStaff('az',-52);rivalsNewGen(true);initStocks();G.cap=capacity();}
 
 /* ---------- Tycoon: Wochenschritt ---------- */
 function step(){
@@ -1025,6 +1060,7 @@ function step(){
   for(const m in G.konj)G.konj[m]=clamp(G.konj[m]+(1-G.konj[m])*0.01,0.6,1.5);
   G.energy+=(1-G.energy)*0.01;
   for(const p of Object.values(G.prods)){const m=p.m;if((p.share||0)>0.3)for(const r of RIVALS){const rp=G.rivals[r.id].prods[m];if(rp&&p.price<rp.price*SO(m,p.so).pf*specO(m,p.sp).pf*0.97&&rp.price>refP(m)*0.85){rp.price=+(rp.price*0.99).toFixed(2);if(!(G.t-(G.warned[m+r.id]??-99)<=13)){G.warned[m+r.id]=G.t;feedAdd('info',r.n+' senkt die Preise für '+MI[m].n+'. Im Oligopol werden Preissenkungen mitgemacht.');}}}}
+  stocksWeek();
   G.leader=[...new Set(Object.values(G.prods).map(p=>p.m))].some(m=>{const rows=marketSplit(m).rows,us=rows.find(r=>r.id==='us');return us&&rows.every(r=>r.id==='us'||r.share<us.share);});
   G.t++;
   if(released)queueModal(()=>releaseModal(released));
@@ -1074,6 +1110,9 @@ function yearEnd(){
   const prof=Y.rev-Y.mat-Y.pers-Y.site-Y.mkt-Y.res-Y.dev-Y.zins-Y.sonst;
   const eq0=G.eq;let div=0;
   if(G.form==='ag'&&prof>0){div=prof*0.25;G.cash-=div;}
+  if(G.stocks.us)G.stocks.us.div=div/USN;
+  let dIn=0;for(const s of STOCKS){const st=G.stocks[s.id];st.div=+(st.p*0.03).toFixed(2);dIn+=(G.depot[s.id]||0)*st.div;}
+  if(dIn>0){G.cash+=dIn;G.wk.sonst-=dIn;feedAdd('ok','Dividenden aus deinem Depot: '+eur(dIn)+'.');}
   G.eq+=prof-div;
   const rep={y,Y,prof,div,eq0,staff:G.staff.length,wiso:Object.assign({},G.wisoY),share:Object.assign({},G.share)};
   G.reports.push({y,rev:Y.rev,prof});if(G.reports.length>12)G.reports.shift();
@@ -1125,7 +1164,7 @@ function loan(a){
 }
 function changeForm(f){
   if(f==='gmbh'&&G.form==='ek'){if(G.cash<25000)return toast('Für die GmbH brauchst du mindestens 25.000 € Stammkapital.');G.cash-=2500;G.wk.sonst+=2500;G.form='gmbh';feedAdd('ok','Eintrag ins Handelsregister: Aus dem Einzelunternehmen wird die '+G.name+' GmbH. Gezahlt: 2.500 € für Notar und Handelsregister.');}
-  else if(f==='ag'&&G.form==='gmbh'){if(rolling('r')<3e6)return toast('Für den Börsengang brauchst du mindestens 3 Mio. € Umsatz in 52 Wochen.');const x=1500000,cost=75000;G.cash+=x-cost;G.eq+=x-cost;G.wk.sonst+=cost;G.form='ag';feedAdd('ok','Börsengang geglückt: 1,5 Mio. € neues Eigenkapital, 75.000 € Emissionskosten. Ab jetzt erwarten die Aktionäre eine Dividende.');}
+  else if(f==='ag'&&G.form==='gmbh'){if(rolling('r')<3e6)return toast('Für den Börsengang brauchst du mindestens 3 Mio. € Umsatz in 52 Wochen.');const x=1500000,cost=75000;G.cash+=x-cost;G.eq+=x-cost;G.wk.sonst+=cost;G.form='ag';G.stocks.us={p:5,h:[5],div:0};feedAdd('ok','Börsengang geglückt: 300.000 neue Aktien zu je 5 € bringen 1,5 Mio. € Eigenkapital, 75.000 € Emissionskosten. Du behältst 700.000 von 1.000.000 Aktien. Ab jetzt erwarten die Aktionäre eine Dividende.');}
   checkGoals();renderAll();
 }
 
@@ -1397,13 +1436,24 @@ const PANELS={
   markt:()=>`<div class="cards">${MKT.map(m=>{const sp=marketSplit(m.id),ok=G.unlocked[m.id];return `<div class="card" style="border-top:6px solid ${m.col};${ok?'':'opacity:.75'}"><div class="ph2"><div><h3>${m.n}</h3><span class="small mut">Nachfrage ca. ${fmtU(sp.D,m.u)} pro Woche, Konjunktur ${pct(G.konj[m.id]*100,0)}</span></div></div>${sp.rows.sort((a,b)=>b.share-a.share).map(r=>`<div class="mrow ${r.id==='us'?'us':''}"><span class="nm"><i class="dt" style="background:${r.col}"></i><span>${escH(r.n)}</span></span><span class="num">${r.price===null?'':eur2(r.price)}</span><span class="pbar"><i style="width:${r.share*100}%;background:${r.col}"></i></span><span class="num">${pct(r.share*100,0)}</span></div>`).join('')}
     <div style="margin-top:10px">${SORTS[m.id].map(s=>{const p=G.prods[pidOf(m.id,s.id)],lock=s.r&&!G.res[s.r];return `<div class="row" style="padding:5px 0"><span>${s.n}<small>Segment ${nf0.format(s.seg*100)} %</small></span><span class="small" style="text-align:right">${!ok?'':p?'<b>'+escH(p.name)+'</b>, '+pct((p.share||0)*100,0):lock?'Forschung: '+RSI[s.r].n:'<span class="mut">noch frei</span>'}</span></div>`;}).join('')}</div>
     <p class="small mut" style="margin:8px 0 0">${ok?'':'Gesperrt: erforsche '+RSI[m.id].n+'. '}Qualitätsstandard ${Math.round(expectQ())} Punkte.</p></div>`;}).join('')}</div><p class="small mut">Regionale Baustoffmärkte sind oft Oligopole: wenige Anbieter, die auf Preise der anderen reagieren. Die Konkurrenz bietet alle Materialarten ihrer Märkte an.</p>`,
+  boerse:()=>{
+    const card=(id,n,role,col,N,own)=>{const s=G.stocks[id],h=s.h,ch=h.length>4?s.p/h[h.length-5]-1:0,eps=epsOf(id),kgv=eps>0?s.p/eps:null,dep=own?USOWN:(G.depot[id]||0),val=dep*s.p,gain=own?0:val-(G.dcost[id]||0);
+      return `<div class="card" style="border-top:6px solid ${col}"><div class="ph2"><div><h3>${escH(n)}</h3><span class="small mut">${escH(role)}</span></div><div><b class="num" style="font:700 30px/1 'Barlow Condensed',Arial,sans-serif">${eur2(s.p)}</b><br><span class="small num ${ch<0?'neg':'pos'}">${ch>=0?'+':'−'}${nf1.format(Math.abs(ch)*100)} % in 4 Wochen</span></div></div>${spark(h.slice(-52),col)}
+      <div class="fc3"><div><span>Marktkapitalisierung</span><b>${eur(s.p*N)}</b></div><div><span>KGV</span><b>${kgv?nf1.format(kgv):'negativ'}</b></div><div><span>Letzte Dividende</span><b>${s.div?eur2(s.div):'–'}</b></div></div>
+      ${own?`<div class="row"><span>Dein Anteil als Gründer<small>${nf0.format(USOWN)} von ${nf0.format(N)} Aktien, ${pct(USOWN/N*100,0)}: Mehrheit in der Hauptversammlung</small></span><b class="num">${eur(val)}</b></div>`:`<div class="row"><span>Im Depot: ${nf0.format(dep)} Stück<small>${dep?'Wert '+eur(val)+', '+(gain>=0?'Gewinn ':'Verlust ')+eur(Math.abs(gain)):'Ordergebühr 0,25 %, mindestens 5 €'}</small></span><span></span></div><div class="close" style="margin-top:6px"><button class="btn" type="button" data-act="buy" data-id="${id}" data-n="100" ${G.cash<s.p*100?'disabled':''}>100 kaufen</button><button class="btn" type="button" data-act="buy" data-id="${id}" data-n="1000" ${G.cash<s.p*1000?'disabled':''}>1.000 kaufen</button><button class="btn ghost" type="button" data-act="buy" data-id="${id}" data-n="-100" ${dep<100?'disabled':''}>100 verkaufen</button><button class="btn ghost" type="button" data-act="buy" data-id="${id}" data-n="${-dep}" ${dep<=0?'disabled':''}>alle verkaufen</button></div>`}</div>`;};
+    let dv=0,dc=0;for(const s of STOCKS){dv+=(G.depot[s.id]||0)*G.stocks[s.id].p;dc+=G.dcost[s.id]||0;}
+    return `<div class="card" style="margin-bottom:14px"><h3>Börse</h3><p class="small" style="margin:0">An die Börse können nur Aktiengesellschaften (und die KGaA). Eine Aktie ist ein Anteil am Grundkapital: Sie bringt Stimmrecht in der Hauptversammlung und Anspruch auf Dividende. Der Kurs entsteht aus Angebot und Nachfrage und reagiert auf Gewinne, Konjunktur und Leitzins. GmbH, KG und eG sind nicht börsennotiert, darum fehlen hier Rheinkies, Muschelkalk und die Basalt-Union.</p>
+     <div class="fc3" style="margin-bottom:0"><div><span>Depotwert</span><b>${eur(dv)}</b></div><div><span>Gewinn oder Verlust</span><b class="${dv-dc<0?'neg':'pos'}">${eur(dv-dc)}</b></div><div><span>Leitzins</span><b>${nf2.format(G.lz)} %</b></div></div></div>
+     <div class="cards">${G.stocks.us?card('us',G.name+' AG','Dein Unternehmen','#f7b500',USN,true):`<div class="card"><h3>${nm()} an der Börse?</h3><p class="small">Erst als AG bekommt dein Unternehmen einen Aktienkurs. Der Börsengang ist unter Finanzen möglich, sobald du eine GmbH bist und 3 Mio. € Umsatz in 52 Wochen machst.</p></div>`}${STOCKS.map(s=>card(s.id,s.n,s.role,s.col,s.N,false)).join('')}</div>
+     <p class="small mut">KGV (Kurs-Gewinn-Verhältnis) = Kurs ÷ Gewinn je Aktie. Marktkapitalisierung = Kurs × Anzahl der Aktien. Dividendenrendite = Dividende ÷ Kurs × 100. Kursgewinne, Verluste, Gebühren und Dividenden stehen in der GuV unter Sonstiges. Alle Aktiengesellschaften sind erfunden.</p>`;
+  },
   finanzen:()=>{
     const F=FORMS[G.form],Y=G.ytd,prof=Y.rev-Y.mat-Y.pers-Y.site-Y.mkt-Y.res-Y.dev-Y.zins-Y.sonst;
     const rows=[['Umsatzerlöse',Y.rev],['Material, Energie',-Y.mat],['Personal',-Y.pers],['Standort',-Y.site],['Forschung und Entwicklung',-(Y.res+Y.dev)],['Marketing',-Y.mkt],['Zinsen',-Y.zins],['Sonstiges',-Y.sonst]];
     return `<div class="cards">
      <div class="card"><h3>Rechtsform: ${F.n}</h3>
       ${G.form==='ek'?`<p class="small">Du haftest unbeschränkt mit deinem Privatvermögen. Kreditrahmen ${eur(F.loan)}.</p><div class="row"><span>GmbH gründen<small>Mindeststammkapital 25.000 €, Haftung nur mit dem Gesellschaftsvermögen, Kreditrahmen 400.000 €. Notar und Handelsregister: 2.500 €.</small></span><button class="btn" type="button" data-act="form" data-id="gmbh" ${G.cash<25000?'disabled':''}>Gründen</button></div>`:''}
-      ${G.form==='gmbh'?`<p class="small">Es haftet nur das Gesellschaftsvermögen. Kreditrahmen ${eur(F.loan)}.</p><div class="row"><span>Börsengang als AG<small>Ab 3 Mio. € Umsatz in 52 Wochen (aktuell ${eur(rolling('r'))}). Bringt 1,5 Mio. € Eigenkapital; dafür gibt es Vorstand, Aufsichtsrat, Hauptversammlung und 25 % Dividende vom Jahresgewinn.</small></span><button class="btn" type="button" data-act="form" data-id="ag" ${rolling('r')<3e6?'disabled':''}>Börsengang</button></div>`:''}
+      ${G.form==='gmbh'?`<p class="small">Es haftet nur das Gesellschaftsvermögen. Kreditrahmen ${eur(F.loan)}.</p><div class="row"><span>Börsengang als AG<small>Ab 3 Mio. € Umsatz in 52 Wochen (aktuell ${eur(rolling('r'))}). 300.000 neue Aktien zu 5 € bringen 1,5 Mio. € Eigenkapital; dafür gibt es Vorstand, Aufsichtsrat, Hauptversammlung und 25 % Dividende vom Jahresgewinn.</small></span><button class="btn" type="button" data-act="form" data-id="ag" ${rolling('r')<3e6?'disabled':''}>Börsengang</button></div>`:''}
       ${G.form==='ag'?`<p class="small">Aktiengesellschaft mit Vorstand, Aufsichtsrat und Hauptversammlung. 25 % des Jahresgewinns gehen als Dividende an die Aktionäre. Kreditrahmen ${eur(F.loan)}.</p>`:''}
       <div class="row"><span>Kontokorrentrahmen<small>Überziehung kostet Leitzins + 10 %; darüber hinaus droht Insolvenz</small></span><b class="num">${eur(F.dispo)}</b></div>
      </div>
@@ -1450,10 +1500,10 @@ const gp=$('#gpanel');
 gp.addEventListener('pointerdown',()=>{ptrDown=true;});
 addEventListener('pointerup',()=>setTimeout(()=>{ptrDown=false;},0));
 gp.addEventListener('click',e=>{
-  const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,id=b.dataset.id;
+  ptrDown=false;const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='design')openDesign(id);else if(a==='site')upgradeSite();else if(a==='hire')hire(id);
   else if(a==='fire'){if(b.dataset.sure){fire(+id);}else{b.dataset.sure='1';b.textContent='Sicher?';setTimeout(()=>{if(b.isConnected){b.textContent='Kündigen';delete b.dataset.sure;}},3500);}}
-  else if(a==='res')startRes(id);else if(a==='camp')campaign(id);else if(a==='loan')loan(+id);else if(a==='form')changeForm(id);else if(a==='school')queueModal(schoolModal);
+  else if(a==='res')startRes(id);else if(a==='camp')campaign(id);else if(a==='loan')loan(+id);else if(a==='form')changeForm(id);else if(a==='school')queueModal(schoolModal);else if(a==='buy')trade(id,+b.dataset.n);
   else if(a==='delist'){if(b.dataset.sure){const p=G.prods[id];if(p){delete G.prods[id];feedAdd('info',p.name+' wird aus dem Sortiment genommen.');panelHTML='';renderAll();}}else{b.dataset.sure='1';b.textContent='Wirklich auslisten?';setTimeout(()=>{if(b.isConnected){b.textContent='Auslisten';delete b.dataset.sure;}},3500);}}
   else if(a==='reset'){if(b.dataset.sure){initGame();speed=0;sceneKey='';panelHTML='';save();renderAll();queueModal(foundModal);}else{b.dataset.sure='1';b.textContent='Wirklich alles neu?';setTimeout(()=>{if(b.isConnected){b.textContent='Spiel neu starten';delete b.dataset.sure;}},3500);}}
 });
@@ -1566,7 +1616,10 @@ const QRAW=[
 ['wir','Welche Behörde geht gegen Kartelle vor?','das Bundeskartellamt','das Bundesverfassungsgericht','die IHK','das Gewerbeaufsichtsamt','Grundlage ist das Gesetz gegen Wettbewerbsbeschränkungen (GWB).'],
 ['wir','Was ist das Bruttoinlandsprodukt (BIP)?','der Wert aller im Inland in einem Jahr hergestellten Waren und Dienstleistungen nach Abzug der Vorleistungen','die Summe aller Steuereinnahmen','das Vermögen aller Haushalte','die Summe aller Löhne','Das reale BIP (ohne Preissteigerung) misst das Wirtschaftswachstum.'],
 ['wir','Was fließt im einfachen Wirtschaftskreislauf von den Haushalten zu den Unternehmen?','Arbeitsleistung (Güterstrom) und Konsumausgaben (Geldstrom)','nur Steuern','Löhne und Gehälter','Subventionen','Umgekehrt fließen Konsumgüter und Einkommen (Löhne) von den Unternehmen zu den Haushalten.'],
-['wir','Wie nennt man es, wenn der Staat im Abschwung zusätzlich Geld ausgibt, etwa für den Straßenbau?','antizyklische Fiskalpolitik','prozyklische Geldpolitik','Protektionismus','Planwirtschaft','Der Staat stützt die Nachfrage im Abschwung und hält sich im Boom zurück (Keynes).']
+['wir','Wie nennt man es, wenn der Staat im Abschwung zusätzlich Geld ausgibt, etwa für den Straßenbau?','antizyklische Fiskalpolitik','prozyklische Geldpolitik','Protektionismus','Planwirtschaft','Der Staat stützt die Nachfrage im Abschwung und hält sich im Boom zurück (Keynes).'],
+['bet','Was verbrieft eine Aktie?','einen Anteil am Grundkapital einer AG mit Stimmrecht und Anspruch auf Dividende','einen Kredit an das Unternehmen mit festem Zins','einen Anspruch auf einen Arbeitsplatz','eine Garantie auf steigende Kurse','Aktionäre sind Miteigentümer. Wer dem Unternehmen dagegen Geld leiht, bekommt eine Anleihe und ist Gläubiger.'],
+['bet','Kurs 40 €, Gewinn je Aktie 4 €. Wie hoch ist das Kurs-Gewinn-Verhältnis (KGV)?','10','160','0,1','44','KGV = Kurs ÷ Gewinn je Aktie = 40 ÷ 4. Ein niedriges KGV gilt als günstig bewertet.'],
+['bet','Eine Aktie kostet 50 €, die Dividende beträgt 2 €. Wie hoch ist die Dividendenrendite?','4 %','2 %','25 %','0,4 %','Dividendenrendite = Dividende ÷ Kurs × 100 = 2 ÷ 50 × 100.']
 ];
 const QB=QRAW.map((r,i)=>({id:'q'+i,c:r[0],q:r[1],a:[r[2],r[3],r[4],r[5]],x:r[6]}));
 const QI=Object.fromEntries(QB.map(q=>[q.id,q]));
@@ -1827,6 +1880,7 @@ document.addEventListener('keydown',e=>{
 /* ---------- Start ---------- */
 function migrate(){
   const np={};for(const k in G.prods){const p=G.prods[k];if(p.m){np[k]=p;continue;}const so=k==='sch'?'schotter':SORTS[k][0].id;Object.assign(p,{m:k,so,sp:defSp(k,so),share:0});np[pidOf(k,so)]=p;}G.prods=np;
+  if(!G.stocks)initStocks();if(G.form==='ag'&&!G.stocks.us)G.stocks.us={p:5,h:[5],div:0};
   if(G.dev&&!G.dev.pid){const k=G.dev.m,so=k==='sch'?'schotter':SORTS[k][0].id;Object.assign(G.dev,{so,sp:defSp(k,so),pid:pidOf(k,so)});}
 }
 function start(data){
