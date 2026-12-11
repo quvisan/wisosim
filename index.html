@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WiSo-Werk Steine-Erden</title>
-<meta name="claude:search" content="Wirtschaftssimulation im Stil eines Tycoon-Spiels und Lernspiel zur WiSo-Abschlussprüfung für Verfahrensmechaniker in der Steine- und Erdenindustrie. Man gründet ein fiktives Baustoffunternehmen, entwickelt Produkte aus Komponenten, forscht, stellt Personal ein, baut vom Kieswerk zum Industriepark aus und löst WiSo-Fälle; Know-how gibt es für richtige Antworten in der Berufsschule. Dazu Lernquiz, 60-Minuten-Prüfungssimulation mit IHK-Notenschlüssel, Rechner und Spickzettel. Gestaltet wie ein Leitstand mit wachsender Steinbruch-Szene in Sicherheitsgelb und Basalt.">
+<meta name="claude:search" content="Wirtschaftssimulation im Stil eines Tycoon-Spiels und Lernspiel zur WiSo-Abschlussprüfung für Verfahrensmechaniker in der Steine- und Erdenindustrie. Man gründet ein fiktives Baustoffunternehmen, entwickelt Produkte nach Materialart wie Kies, Splitt oder Transportbeton, Spezifikation und Komponenten, forscht, stellt Personal ein, baut vom Kieswerk zum Industriepark aus und löst WiSo-Fälle; Know-how gibt es für richtige Antworten in der Berufsschule. Dazu Lernquiz, 60-Minuten-Prüfungssimulation mit IHK-Notenschlüssel, Rechner und Spickzettel. Gestaltet wie ein Leitstand mit wachsender Steinbruch-Szene in Sicherheitsgelb und Basalt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -713,14 +713,63 @@ const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','Sept
 const SEASON=[.45,.5,.8,1,1.1,1.15,1.15,1.1,1.1,1,.75,.5];
 const YEAR0=2027, LNK=1.2315;
 const MKT=[
- {id:'sch',n:'Schotter und Splitt',kurz:'Splitt',fr:'Baustoffe',u:'t',p:13,v:5.2,k:0.30,m:12000,mf:1,col:'#9a8f7e'},
- {id:'tb',n:'Transportbeton',kurz:'Beton',fr:'Transportbeton',u:'m³',p:115,v:75,k:1.5,m:2200,mf:1.5,col:'#5d86b0'},
- {id:'pf',n:'Betonpflaster',kurz:'Pflaster',fr:'vorgefertigte Betonerzeugnisse',u:'m²',p:18,v:10.5,k:0.28,m:9000,mf:1.4,col:'#b5774a'},
- {id:'ks',n:'Kalksandstein',kurz:'KS-Stein',fr:'Kalksandsteine oder Porenbeton',u:'m³',p:95,v:58,k:1.3,m:2000,mf:1.7,col:'#c9a95f'},
- {id:'gp',n:'Gipsplatten',kurz:'Gipsplatte',fr:'Gipsplatten oder Faserzement',u:'m²',p:3.2,v:1.85,k:0.045,m:65000,mf:1.9,col:'#8fa3ad'},
- {id:'as',n:'Asphalt',kurz:'Asphalt',fr:'Asphalttechnik',u:'t',p:72,v:48,k:0.8,m:4200,mf:2.1,col:'#4a4f53'}
+ {id:'sch',n:'Gesteinskörnungen',kurz:'Gestein',fr:'Baustoffe',u:'t',p:13,v:5.2,k:0.30,m:30000,mf:1,col:'#9a8f7e'},
+ {id:'tb',n:'Transportbeton',kurz:'Beton',fr:'Transportbeton',u:'m³',p:115,v:75,k:1.5,m:5500,mf:1.5,col:'#5d86b0'},
+ {id:'pf',n:'Betonpflaster',kurz:'Pflaster',fr:'vorgefertigte Betonerzeugnisse',u:'m²',p:18,v:10.5,k:0.28,m:22500,mf:1.4,col:'#b5774a'},
+ {id:'ks',n:'Kalksandstein',kurz:'KS-Stein',fr:'Kalksandsteine oder Porenbeton',u:'m³',p:95,v:58,k:1.3,m:5000,mf:1.7,col:'#c9a95f'},
+ {id:'gp',n:'Gipsplatten',kurz:'Gipsplatte',fr:'Gipsplatten oder Faserzement',u:'m²',p:3.2,v:1.85,k:0.045,m:162500,mf:1.9,col:'#8fa3ad'},
+ {id:'as',n:'Asphalt',kurz:'Asphalt',fr:'Asphalttechnik',u:'t',p:72,v:48,k:0.8,m:10500,mf:2.1,col:'#4a4f53'}
 ];
 const MI=Object.fromEntries(MKT.map(m=>[m.id,m]));
+/* Materialarten (Marktsegmente) und Spezifikationen je Markt. seg = Anteil an der Marktnachfrage, pf/vf = Preis-/Kostenfaktor, fit = passende Spezifikationen */
+const SORTS={
+ sch:[
+  {id:'kies',n:'Kies',d:'Rundkorn, gewaschen: Beton, Drainagen, Filterschichten',seg:.25,pf:.95,vf:.9,fit:[2,1,3]},
+  {id:'sand',n:'Sand und Brechsand',d:'Feinkorn: Mörtel, Estrich, Pflasterfugen, Sandkästen',seg:.2,pf:.85,vf:.85,fit:[0]},
+  {id:'schotter',n:'Schotter',d:'gebrochen, grob: Gleisbau, Wegebau, Gabionen',seg:.25,pf:1,vf:1,fit:[3,4]},
+  {id:'splitt',n:'Splitt',d:'gebrochen, fein: Asphalt, Pflasterbettung, Streugut',seg:.15,pf:1.15,vf:1.1,fit:[1,2]},
+  {id:'fsg',n:'Frostschutzgemisch',d:'abgestuftes Korngemisch für Frostschutz- und Tragschichten im Straßenbau',seg:.08,pf:.92,vf:.88,fit:[5]},
+  {id:'edel',n:'Edelsplitt',d:'doppelt gebrochen, kubische Kornform: hochwertige Asphaltdecken',seg:.07,pf:1.5,vf:1.3,fit:[1,2],r:'v1'}],
+ tb:[
+  {id:'normal',n:'Normalbeton',d:'Fundamente, Decken, Wände im Wohnungsbau',seg:.5,pf:1,vf:1,fit:[1,0,2]},
+  {id:'pump',n:'Pumpbeton',d:'fließfähig, wird per Betonpumpe eingebaut',seg:.2,pf:1.08,vf:1.05,fit:[1,2,3]},
+  {id:'wu',n:'WU-Beton',d:'wasserundurchlässig: Keller, „weiße Wanne“',seg:.12,pf:1.15,vf:1.1,fit:[2,3],r:'q1'},
+  {id:'sicht',n:'Sichtbeton',d:'gleichmäßige Oberfläche, bleibt unverputzt',seg:.08,pf:1.3,vf:1.2,fit:[2,3],r:'v1'},
+  {id:'svb',n:'Selbstverdichtender Beton',d:'entlüftet sich selbst, für dicht bewehrte Bauteile',seg:.1,pf:1.25,vf:1.18,fit:[3,4],r:'q2'}],
+ pf:[
+  {id:'recht',n:'Rechteckpflaster',d:'Klassiker für Einfahrten und Gehwege',seg:.35,pf:1,vf:1},
+  {id:'verbund',n:'Verbundpflaster',d:'verzahnt, für befahrene Flächen',seg:.25,pf:.95,vf:.95},
+  {id:'oeko',n:'Ökopflaster',d:'versickerungsfähig, entlastet die Kanalisation',seg:.12,pf:1.15,vf:1.08,r:'u1'},
+  {id:'platten',n:'Terrassenplatten',d:'großformatig für Terrassen und Plätze',seg:.18,pf:1.25,vf:1.15},
+  {id:'bord',n:'Bordsteine',d:'Randeinfassung für Straßen und Beete',seg:.1,pf:.9,vf:.9,fit:[0,1]}],
+ ks:[
+  {id:'block',n:'KS-Blockstein',d:'für Mauerwerk mit Normalmörtel',seg:.25,pf:.95,vf:.95,fit:[2,1,3]},
+  {id:'plan',n:'KS-Planstein',d:'maßgenau, für Dünnbettmörtel',seg:.4,pf:1,vf:1,fit:[2,1,3]},
+  {id:'element',n:'KS-Planelement',d:'großformatig, wird per Minikran versetzt',seg:.15,pf:1.15,vf:1.05,fit:[2,3],r:'aut'},
+  {id:'poren',n:'Porenbeton-Planstein',d:'leicht und wärmedämmend',seg:.15,pf:1.1,vf:1.08,fit:[0]},
+  {id:'verbl',n:'KS-Verblender',d:'Sichtmauerwerk für Fassaden',seg:.05,pf:1.4,vf:1.25,fit:[2,3],r:'q1'}],
+ gp:[
+  {id:'gkb',n:'Gipskarton-Bauplatte (GKB)',d:'Standard für Trockenbauwände und Decken',seg:.5,pf:1,vf:1},
+  {id:'gkf',n:'Feuerschutzplatte (GKF)',d:'mit Glasfasern, für Brandschutzwände',seg:.18,pf:1.2,vf:1.12},
+  {id:'gkbi',n:'Imprägnierte Platte (GKBI)',d:'für Bäder und Feuchträume',seg:.17,pf:1.15,vf:1.08},
+  {id:'gkfi',n:'Feuerschutz, imprägniert (GKFI)',d:'Brandschutz in Feuchträumen',seg:.07,pf:1.35,vf:1.22,r:'q1'},
+  {id:'faser',n:'Gipsfaserplatte',d:'besonders fest, für Böden und Wände',seg:.08,pf:1.3,vf:1.2,fit:[1,2],r:'u1'}],
+ as:[
+  {id:'trag',n:'Asphalttragschicht',d:'unterste Asphaltschicht, trägt die Last',seg:.35,pf:.95,vf:.95},
+  {id:'binder',n:'Asphaltbinder',d:'Zwischenschicht, verbindet Trag- und Deckschicht',seg:.25,pf:1,vf:1},
+  {id:'deck',n:'Asphaltbeton (Deckschicht)',d:'Fahrbahnoberfläche für Straßen und Wege',seg:.25,pf:1.08,vf:1.05},
+  {id:'sma',n:'Splittmastixasphalt',d:'verschleißfeste Deckschicht für Autobahnen',seg:.1,pf:1.2,vf:1.12,r:'r1'},
+  {id:'opa',n:'Offenporiger Asphalt',d:'„Flüsterasphalt“: leiser, Wasser läuft ab',seg:.05,pf:1.4,vf:1.25,r:'u2'}]
+};
+const SPECS={
+ sch:{n:'Körnung',o:[{n:'0/2',q:0,pf:.95,vf:.95,k:.95},{n:'2/8',q:2,pf:1.1,vf:1.06,k:1.05},{n:'8/16',q:1,pf:1.05,vf:1.02,k:1},{n:'16/32',q:0,pf:1,vf:1,k:1},{n:'32/56',q:0,pf:.95,vf:.95,k:.95},{n:'0/32',q:0,pf:.92,vf:.9,k:.9}]},
+ tb:{n:'Festigkeitsklasse',o:[{n:'C20/25',q:0,pf:.95,vf:.93,k:1},{n:'C25/30',q:1,pf:1,vf:1,k:1},{n:'C30/37',q:2,pf:1.08,vf:1.06,k:1},{n:'C35/45',q:4,pf:1.18,vf:1.14,k:1.05,r:'q1'},{n:'C45/55',q:6,pf:1.32,vf:1.26,k:1.1,r:'q2'}]},
+ pf:{n:'Oberfläche',o:[{n:'glatt',q:0,pf:1,vf:1,k:1},{n:'gestrahlt',q:2,pf:1.12,vf:1.07,k:1.05},{n:'farbig gemischt',q:1,pf:1.08,vf:1.05,k:1},{n:'vorgealtert',q:3,pf:1.2,vf:1.12,k:1.1,r:'v1'}]},
+ ks:{n:'Rohdichteklasse',o:[{n:'0,5',q:0,pf:1,vf:1,k:.9},{n:'1,4',q:0,pf:.95,vf:.95,k:1},{n:'1,8',q:1,pf:1,vf:1,k:1},{n:'2,0',q:2,pf:1.06,vf:1.04,k:1.05}]},
+ gp:{n:'Plattendicke',o:[{n:'9,5 mm',q:0,pf:.9,vf:.85,k:.85},{n:'12,5 mm',q:1,pf:1,vf:1,k:1},{n:'15 mm',q:1,pf:1.15,vf:1.15,k:1.15},{n:'18 mm',q:2,pf:1.3,vf:1.3,k:1.3}]},
+ as:{n:'Bindemittel',o:[{n:'Straßenbaubitumen',q:0,pf:1,vf:1,k:1},{n:'polymermodifiziert',q:3,pf:1.12,vf:1.1,k:1},{n:'mit Recyclingasphalt',q:0,e:15,pf:.96,vf:.86,k:1,r:'u1'},{n:'Niedrigtemperatur',q:1,e:10,pf:1.06,vf:1.02,k:1,r:'u2'}]}
+};
+const PSLOTS=[3,6,10,16];
 const SLOTS=[
  {n:'Rohstoff',o:[{n:'Standard-Abbau',q:10,c:0},{n:'Ausgewählte Lagerstätte',q:18,c:.08,r:'r1'},{n:'Premiumabbau mit Analyse',q:26,c:.18,r:'r2'}]},
  {n:'Aufbereitung',o:[{n:'Basisanlage',q:8,c:0},{n:'Prallbrecher und Siebtechnik',q:16,c:-.04,r:'v1'},{n:'Digitaler Leitstand',q:24,c:-.08,r:'v2'}]},
@@ -866,7 +915,7 @@ const GOALS=[
  {id:'g1',n:'Erstes Produkt auf den Markt bringen',ok:()=>Object.keys(G.prods).length>0,rw:{kh:25}},
  {id:'g2',n:'Eine Baustoffprüferin oder einen Baustoffprüfer einstellen',ok:()=>cnt('lab')>0,rw:{kh:20}},
  {id:'g3',n:'5 Fragen in der Berufsschule richtig beantworten',ok:()=>G.schoolOk>=5,rw:{cash:5000}},
- {id:'g4',n:'10 % Marktanteil bei Schotter und Splitt',ok:()=>(G.share.sch||0)>=0.10,rw:{kh:30}},
+ {id:'g4',n:'10 % Marktanteil bei Gesteinskörnungen',ok:()=>(G.share.sch||0)>=0.10,rw:{kh:30}},
  {id:'g5',n:'Eine GmbH gründen',ok:()=>G.form!=='ek',rw:{kh:30}},
  {id:'g6',n:'In den Steinbruch mit Brecheranlage umziehen',ok:()=>G.site>=1,rw:{kh:40}},
  {id:'g7',n:'Transportbeton erforschen',ok:()=>!!G.unlocked.tb,rw:{cash:10000}},
@@ -874,7 +923,8 @@ const GOALS=[
  {id:'g9',n:'1 Mio. € Umsatz in 52 Wochen',ok:()=>rolling('r')>=1e6,rw:{kh:60}},
  {id:'g10',n:'Marktführer in einem Markt werden',ok:()=>G.leader,rw:{kh:60}},
  {id:'g11',n:'Als AG an die Börse gehen',ok:()=>G.form==='ag',rw:{kh:80}},
- {id:'g12',n:'Alle sechs Fachrichtungen im Sortiment',ok:()=>Object.keys(G.prods).length>=6,rw:{cash:100000}}
+ {id:'g13',n:'Fünf Produkte gleichzeitig im Sortiment',ok:()=>Object.keys(G.prods).length>=5,rw:{kh:40}},
+ {id:'g12',n:'Alle sechs Fachrichtungen im Sortiment',ok:()=>new Set(Object.values(G.prods).map(p=>p.m)).size>=6,rw:{cash:100000}}
 ];
 const FORMS={ek:{n:'Einzelunternehmen (e. K.)',k:'e. K.',dispo:30000,loan:60000},gmbh:{n:'GmbH',k:'GmbH',dispo:80000,loan:400000},ag:{n:'Aktiengesellschaft (AG)',k:'AG',dispo:400000,loan:3000000}};
 
@@ -893,8 +943,19 @@ const cnt=r=>G.staff.filter(s=>s.r===r).length;
 const starsOf=score=>clamp(Math.round((2.5+(score-expectQ())/7)*2)/2,0.5,5);
 const scoreOf=sl=>sl.reduce((a,ti,i)=>a+SLOTS[i].o[ti].q,0);
 const ecoOf=sl=>SLOTS[3].o[sl[3]].e||0;
-const varOf=(m,sl)=>MI[m].v*(1+sl.reduce((a,ti,i)=>a+SLOTS[i].o[ti].c,0))*(G.res.pv?0.96:1)*G.energy*(1+0.015*G.t/52);
-const attr=(score,price,brand,e,m)=>Math.pow(score/expectQ(),2)*Math.pow(refP(m)/price,2.4)*(0.35+brand/100)*(1+e/400);
+const SO=(m,so)=>SORTS[m].find(x=>x.id===so);
+const specO=(m,sp)=>SPECS[m].o[sp];
+const pidOf=(m,so)=>m+'-'+so;
+const defSp=(m,so)=>{const s=SO(m,so);return s.fit?s.fit[0]:(SPECS[m].o.findIndex(o=>o.pf===1&&!o.r)+1||1)-1;};
+const fitOk=(m,so,sp)=>{const s=SO(m,so);return !s.fit||s.fit.includes(sp);};
+const prodScore=(m,so,sp,sl)=>scoreOf(sl)+specO(m,sp).q+(fitOk(m,so,sp)?0:-6);
+const prodEco=(m,sp,sl)=>ecoOf(sl)+(specO(m,sp).e||0);
+const prodRef=(m,so,sp)=>refP(m)*SO(m,so).pf*specO(m,sp).pf;
+const kOf=p=>MI[p.m].k*specO(p.m,p.sp).k;
+const prodLabel=p=>SO(p.m,p.so).n+', '+SPECS[p.m].n+' '+specO(p.m,p.sp).n;
+const prodCount=()=>Object.keys(G.prods).length+(G.dev&&!G.prods[G.dev.pid]?1:0);
+const varOf=(m,sl,so,sp)=>MI[m].v*SO(m,so).vf*specO(m,sp).vf*(1+sl.reduce((a,ti,i)=>a+SLOTS[i].o[ti].c,0))*(G.res.pv?0.96:1)*G.energy*(1+0.015*G.t/52);
+const attr=(score,price,brand,e,ref)=>Math.pow(Math.max(1,score)/expectQ(),2)*Math.pow(ref/price,2.4)*(0.35+brand/100)*(1+e/400);
 const weekly=r=>RI[r].sal*12/52*LNK*G.tarif;
 const payroll=()=>G.staff.reduce((a,s)=>a+weekly(s.r),0);
 const khRate=()=>cnt('lab')*12+cnt('az')*3+cnt('mei')*4;
@@ -905,12 +966,17 @@ const fmtU=(v,u)=>nf0.format(Math.round(v))+NB+u;
 const nm=()=>escH(G.name);
 function noteOf(p){return p>=92?[1,'sehr gut']:p>=81?[2,'gut']:p>=67?[3,'befriedigend']:p>=50?[4,'ausreichend']:p>=30?[5,'mangelhaft']:[6,'ungenügend'];}
 function starsHTML(s,xl){return `<span class="stars${xl?' xl':''}" role="img" aria-label="${nf1.format(s)} von 5 Sternen">★★★★★<i style="width:${s/5*100}%">★★★★★</i></span>`;}
-function marketSplit(m,hyp){
-  const D=marketD(m),rows=[],p=hyp||G.prods[m];
-  if(p)rows.push({id:'us',n:G.name,col:'#f7b500',score:p.score,price:p.price,a:attr(p.score,p.price,G.brand,p.e,m)});
-  for(const r of RIVALS){const rp=G.rivals[r.id].prods[m];if(rp)rows.push({id:r.id,n:r.n,col:r.col,score:rp.score,price:rp.price,a:attr(rp.score,rp.price,G.rivals[r.id].brand,rp.e,m)});}
+function segSplit(m,so,hyp){
+  const s=SO(m,so),D=marketD(m)*s.seg,rows=[],p=hyp||G.prods[pidOf(m,so)],ref=refP(m)*s.pf;
+  if(p)rows.push({id:'us',n:G.name,col:'#f7b500',score:p.score,price:p.price,a:attr(p.score,p.price,G.brand,p.e,prodRef(m,so,p.sp))});
+  for(const r of RIVALS){const rp=G.rivals[r.id].prods[m];if(rp){const pr=rp.price*s.pf;rows.push({id:r.id,n:r.n,col:r.col,score:rp.score,price:pr,a:attr(rp.score,pr,G.rivals[r.id].brand,rp.e,ref)});}}
   const sum=rows.reduce((a,r)=>a+r.a,0)||1;rows.forEach(r=>{r.share=r.a/sum;r.d=D*r.share;});
   return {D,rows};
+}
+function marketSplit(m){
+  const D=marketD(m),acc={};
+  for(const s of SORTS[m])for(const r of segSplit(m,s.id).rows){const a=acc[r.id]||(acc[r.id]={id:r.id,n:r.n,col:r.col,d:0,price:r.id==='us'?null:G.rivals[r.id].prods[m].price});a.d+=r.d;}
+  const rows=Object.values(acc);rows.forEach(r=>r.share=D?r.d/D:0);return {D,rows};
 }
 function capacity(){const vm=cnt('vm'),az=cnt('az'),mei=Math.min(cnt('mei'),G.site+1);return (vm*100*(1+0.1*mei)+az*35)*SITES[G.site].mult*(G.res.aut?1.15:1)*(0.85+G.klima/100*0.3);}
 function feedAdd(k,x){G.feed.unshift({t:G.t,k,x});if(G.feed.length>40)G.feed.pop();}
@@ -938,9 +1004,9 @@ function step(){
   let released=null;
   if(G.dev&&--G.dev.left<=0)released=release();
   const cap=capacity(),S={};let need=0;
-  for(const m of Object.keys(G.prods)){const sp=marketSplit(m),us=sp.rows.find(r=>r.id==='us');S[m]={d:us.d,share:us.share,rows:sp.rows};need+=us.d*MI[m].k;}
-  const f=need>cap&&need>0?cap/need:1;let rev=0,mat=0;
-  for(const m of Object.keys(S)){const p=G.prods[m],s=S[m].d*f;p.sales=s;p.sold+=s;rev+=s*p.price;mat+=s*varOf(m,p.sl);G.share[m]=S[m].share*f;}
+  for(const pid of Object.keys(G.prods)){const p=G.prods[pid],sp=segSplit(p.m,p.so),us=sp.rows.find(r=>r.id==='us');S[pid]={d:us.d,share:us.share};need+=us.d*kOf(p);}
+  const f=need>cap&&need>0?cap/need:1;let rev=0,mat=0;G.share={};
+  for(const pid of Object.keys(S)){const p=G.prods[pid],s=S[pid].d*f;p.sales=s;p.share=S[pid].share*f;p.sold+=s;rev+=s*p.price;mat+=s*varOf(p.m,p.sl,p.so,p.sp);G.share[p.m]=(G.share[p.m]||0)+s/Math.max(1,marketD(p.m));}
   G.util=cap>0?Math.min(1,need/cap):0;G.cap=cap;
   const pers=payroll(),site=SITES[G.site].fix,zins=G.debt*loanRate()/52+(G.cash<0?-G.cash*(G.lz+10)/100/52:0);
   let sonst=0;
@@ -958,8 +1024,8 @@ function step(){
   G.sicher=clamp(G.sicher+(50+(G.res.sic?25:0)+Math.min(cnt('mei'),G.site+1)*5-G.sicher)*0.03,0,100);
   for(const m in G.konj)G.konj[m]=clamp(G.konj[m]+(1-G.konj[m])*0.01,0.6,1.5);
   G.energy+=(1-G.energy)*0.01;
-  for(const m of Object.keys(G.prods)){if((G.share[m]||0)>0.3)for(const r of RIVALS){const rp=G.rivals[r.id].prods[m];if(rp&&G.prods[m].price<rp.price*0.97&&rp.price>refP(m)*0.85){rp.price=+(rp.price*0.99).toFixed(2);if(!(G.t-(G.warned[m+r.id]??-99)<=13)){G.warned[m+r.id]=G.t;feedAdd('info',r.n+' senkt die Preise für '+MI[m].n+'. Im Oligopol werden Preissenkungen mitgemacht.');}}}}
-  G.leader=Object.keys(S).some(m=>{const us=S[m].rows.find(r=>r.id==='us');return S[m].rows.every(r=>r.id==='us'||r.share<us.share);});
+  for(const p of Object.values(G.prods)){const m=p.m;if((p.share||0)>0.3)for(const r of RIVALS){const rp=G.rivals[r.id].prods[m];if(rp&&p.price<rp.price*SO(m,p.so).pf*specO(m,p.sp).pf*0.97&&rp.price>refP(m)*0.85){rp.price=+(rp.price*0.99).toFixed(2);if(!(G.t-(G.warned[m+r.id]??-99)<=13)){G.warned[m+r.id]=G.t;feedAdd('info',r.n+' senkt die Preise für '+MI[m].n+'. Im Oligopol werden Preissenkungen mitgemacht.');}}}}
+  G.leader=[...new Set(Object.values(G.prods).map(p=>p.m))].some(m=>{const rows=marketSplit(m).rows,us=rows.find(r=>r.id==='us');return us&&rows.every(r=>r.id==='us'||r.share<us.share);});
   G.t++;
   if(released)queueModal(()=>releaseModal(released));
   for(const s of G.staff)if(s.r==='az'&&s.next!==null&&G.t>=s.next&&!s.pend){s.pend=true;queueModal(()=>examModal(s.id));}
@@ -971,12 +1037,12 @@ function step(){
   checkGoals();save();
 }
 function release(){
-  const d=G.dev;G.dev=null;const old=G.prods[d.m];
-  const p={name:d.name,sl:d.sl,score:scoreOf(d.sl),e:ecoOf(d.sl),price:d.price,rel:G.t,sold:0,sales:0,gen:old?old.gen+1:1};
-  G.prods[d.m]=p;const st=starsOf(p.score);if(st>=5)G.fiveStar=true;
+  const d=G.dev;G.dev=null;const old=G.prods[d.pid];
+  const p={m:d.m,so:d.so,sp:d.sp,name:d.name,sl:d.sl,score:prodScore(d.m,d.so,d.sp,d.sl),e:prodEco(d.m,d.sp,d.sl),price:d.price,rel:G.t,sold:0,sales:0,share:0,gen:old?old.gen+1:1};
+  G.prods[d.pid]=p;const st=starsOf(p.score);if(st>=5)G.fiveStar=true;
   G.brand=clamp(G.brand+(st-2)*1.5,0,100);
-  feedAdd('ok','Markteinführung: '+d.name+' ('+MI[d.m].n+') mit '+nf1.format(st)+' von 5 Sternen.');
-  return {m:d.m,old:old?old.name:null};
+  feedAdd('ok','Markteinführung: '+d.name+' ('+prodLabel(p)+') mit '+nf1.format(st)+' von 5 Sternen.');
+  return {pid:d.pid,old:old?old.name:null};
 }
 function triggerEvent(forced){
   if(!forced)G.evNext=Math.round(rnd(5,8));
@@ -1123,14 +1189,14 @@ function qzAnswer(b){
   const f=$('#qzFb [data-focus]')||$('#qzFb .btn');if(f)f.focus();save();
 }
 function releaseModal(r){
-  const p=G.prods[r.m],m=MI[r.m];if(!p){nextModal();return;}
+  const p=G.prods[r.pid];if(!p){nextModal();return;}const m=MI[p.m];
   const st=starsOf(p.score),idx=p.sl.map((t,i)=>[t,i]);
   const best=idx.reduce((a,b)=>b[0]>a[0]?b:a),worst=idx.reduce((a,b)=>b[0]<a[0]?b:a);
-  const ref=refP(r.m),pc=p.price>ref*1.1?'Für den Preis erwarten wir mehr.':p.price<ref*0.95?'Ein echtes Preis-Leistungs-Angebot.':'Der Preis liegt im Rahmen des Marktes.';
-  const lines=[RV[best[1]][best[0]],RV[worst[1]][worst[0]],pc];
-  const sp=marketSplit(r.m),us=sp.rows.find(x=>x.id==='us');
-  setModal(`<div class="who">Markteinführung · ${m.n}</div><h2 style="margin:4px 0 8px">${escH(p.name)}</h2>${starsHTML(st,true)}
-   <div class="kpis"><div><span>Qualität</span><b>${p.score} Punkte</b></div><div><span>Marktstandard</span><b>${Math.round(expectQ())} Punkte</b></div><div><span>Erwarteter Marktanteil</span><b>${pct(us.share*100,0)}</b></div><div><span>Preis</span><b>${eur2(p.price)}/${m.u}</b></div></div>
+  const ref=prodRef(p.m,p.so,p.sp),pc=p.price>ref*1.1?'Für den Preis erwarten wir mehr.':p.price<ref*0.95?'Ein echtes Preis-Leistungs-Angebot.':'Der Preis liegt im Rahmen des Marktes.';
+  const lines=[RV[best[1]][best[0]],fitOk(p.m,p.so,p.sp)?RV[worst[1]][worst[0]]:SPECS[p.m].n+' '+specO(p.m,p.sp).n+' passt nicht zum Einsatzzweck von '+SO(p.m,p.so).n+'.',pc];
+  const us=segSplit(p.m,p.so).rows.find(x=>x.id==='us');
+  setModal(`<div class="who">Markteinführung · ${m.n}</div><h2 style="margin:4px 0 4px">${escH(p.name)}</h2><p class="small mut" style="margin:0 0 8px">${prodLabel(p)}</p>${starsHTML(st,true)}
+   <div class="kpis"><div><span>Qualität</span><b>${p.score} Punkte</b></div><div><span>Marktstandard</span><b>${Math.round(expectQ())} Punkte</b></div><div><span>Anteil im Segment</span><b>${pct(us.share*100,0)}</b></div><div><span>Preis</span><b>${eur2(p.price)}/${m.u}</b></div></div>
    ${lines.map((l,i)=>`<div class="rev"><small>${MAGS[i]}</small>„${l}“</div>`).join('')}
    ${r.old?`<p class="small mut">Das Vorgängerprodukt ${escH(r.old)} wird abgelöst.</p>`:''}
    <div class="close"><button class="btn" type="button" data-act="close" data-focus>Weiter</button></div>`);
@@ -1153,45 +1219,54 @@ function overModal(){
    <div class="close"><button class="btn" type="button" data-act="restart" data-focus>Neues Unternehmen gründen</button></div>`,true);
 }
 let dz=null;
-function openDesign(m){
+function openDesign(pid){
   if(G.dev)return toast('Es läuft schon eine Entwicklung.');
-  const cur=m&&G.prods[m];
-  dz={step:m?2:1,m:m||null,sl:cur?cur.sl.slice():[0,0,0,0,0],name:'',price:0};
-  if(m)dzInit();
+  const cur=pid&&G.prods[pid];
+  dz=cur?{step:3,m:cur.m,so:cur.so,sp:cur.sp,sl:cur.sl.slice(),name:'',nameEd:false,price:0}:{step:1,m:null,so:null,sp:0,sl:[0,0,0,0,0],name:'',nameEd:false,price:0};
+  if(cur)dzInit();
   queueModal(()=>renderDesign());
 }
-function dzInit(){const m=MI[dz.m],g=(G.prods[dz.m]?G.prods[dz.m].gen:0)+1;dz.sl=dz.sl.map((t,i)=>{const o=SLOTS[i].o[t];return o.r&&!G.res[o.r]?0:t;});dz.name=m.kurz+' '+['Basis','Plus','Pro','Max','Ultra','Prime'][Math.min(5,g-1)];dz.price=+refP(dz.m).toFixed(2);}
-function dzSummary(){const sc=scoreOf(dz.sl),vc=varOf(dz.m,dz.sl),st=starsOf(sc);return `<div class="dsum"><div><span>Qualität</span><b>${sc} Punkte</b></div><div><span>Marktstandard</span><b>${Math.round(expectQ())} Punkte</b></div><div><span>Bewertung</span><b>${starsHTML(st)}</b></div><div><span>Variable Kosten</span><b>${eur2(vc)}/${MI[dz.m].u}</b></div><div><span>Umweltwert</span><b>${ecoOf(dz.sl)}</b></div></div>`;}
-function devCost(){return Math.round((4000+scoreOf(dz.sl)*110)*MI[dz.m].mf/500)*500;}
-function devWeeks(){return 2+Math.round(scoreOf(dz.sl)/20);}
+function dzFixSl(){dz.sl=dz.sl.map((t,i)=>{const o=SLOTS[i].o[t];return o.r&&!G.res[o.r]?0:t;});if(specO(dz.m,dz.sp).r&&!G.res[specO(dz.m,dz.sp).r])dz.sp=defSp(dz.m,dz.so);}
+function dzDefName(){const cur=G.prods[pidOf(dz.m,dz.so)],g=(cur?cur.gen:0)+1;return (SO(dz.m,dz.so).n.split(' (')[0]+' '+specO(dz.m,dz.sp).n+(g>1?' '+['','II','III','IV','V','VI'][Math.min(5,g-1)]:'')).slice(0,32);}
+function dzInit(){dzFixSl();dz.name=dzDefName();dz.price=+prodRef(dz.m,dz.so,dz.sp).toFixed(2);}
+const dzScore=()=>prodScore(dz.m,dz.so,dz.sp,dz.sl);
+function dzSummary(){const sc=dzScore(),vc=varOf(dz.m,dz.sl,dz.so,dz.sp),st=starsOf(sc);return `<div class="dsum"><div><span>Qualität</span><b>${sc} Punkte</b></div><div><span>Marktstandard</span><b>${Math.round(expectQ())} Punkte</b></div><div><span>Bewertung</span><b>${starsHTML(st)}</b></div><div><span>Variable Kosten</span><b>${eur2(vc)}/${MI[dz.m].u}</b></div><div><span>Marktpreis</span><b>${eur2(prodRef(dz.m,dz.so,dz.sp))}/${MI[dz.m].u}</b></div><div><span>Umweltwert</span><b>${prodEco(dz.m,dz.sp,dz.sl)}</b></div></div>`;}
+function devCost(){return Math.round((4000+dzScore()*110)*MI[dz.m].mf/500)*500;}
+function devWeeks(){return 2+Math.round(dzScore()/20);}
 function renderDesign(){
-  const steps=['Markt','Komponenten','Preis und Start'].map((s,i)=>`<span class="${dz.step===i+1?'on':''}">${i+1}. ${s}</span>`).join('');
+  const steps=['Markt','Materialart','Spezifikation und Komponenten','Preis und Start'].map((s,i)=>`<span class="${dz.step===i+1?'on':''}">${i+1}. ${s}</span>`).join('');
   let h=`<h2>Neues Produkt entwickeln</h2><div class="steps">${steps}</div>`;
+  const full=prodCount()>=PSLOTS[G.site];
   if(dz.step===1){
-    h+=`<div class="mgrid">${MKT.map(m=>{const ok=G.unlocked[m.id],cur=G.prods[m.id];return `<button class="mcard" type="button" style="border-left-color:${m.col}" data-act="dzm" data-id="${m.id}" ${ok?'':'disabled'}><b>${m.n}</b><small>Fachrichtung ${m.fr}</small><small>${ok?(cur?'ersetzt '+escH(cur.name):'neu im Sortiment'):'Forschung nötig: '+RSI[m.id].n}</small><small>Markt ca. ${fmtU(m.m,m.u)} pro Woche</small></button>`;}).join('')}</div><div class="close"><button class="btn ghost" type="button" data-act="close">Abbrechen</button></div>`;
+    h+=`<p class="small mut" style="margin-top:-6px">Sortiment: ${prodCount()} von ${PSLOTS[G.site]} Plätzen belegt. Ein größerer Standort bringt mehr Plätze.</p><div class="mgrid">${MKT.map(m=>{const ok=G.unlocked[m.id],n=SORTS[m.id].filter(s=>G.prods[pidOf(m.id,s.id)]).length;return `<button class="mcard" type="button" style="border-left-color:${m.col}" data-act="dzm" data-id="${m.id}" ${ok?'':'disabled'}><b>${m.n}</b><small>Fachrichtung ${m.fr}</small><small>${ok?(n?n+' von '+SORTS[m.id].length+' Materialarten im Sortiment':SORTS[m.id].length+' Materialarten verfügbar'):'Forschung nötig: '+RSI[m.id].n}</small><small>Markt ca. ${fmtU(marketD(m.id),m.u)} pro Woche</small></button>`;}).join('')}</div><div class="close"><button class="btn ghost" type="button" data-act="close">Abbrechen</button></div>`;
   }else if(dz.step===2){
-    const m=MI[dz.m];
-    h+=`<p class="small mut" style="margin-top:-6px">${m.n}: Wähle für jede Komponente eine Stufe. Höhere Stufen schaltest du in der Forschung frei.</p>`+SLOTS.map((S,i)=>`<div class="slot"><b>${S.n}</b><div class="seg">${S.o.map((o,t)=>{const lock=o.r&&!G.res[o.r];return `<button type="button" data-act="dzs" data-i="${i}" data-t="${t}" aria-pressed="${dz.sl[i]===t}" ${lock?'disabled':''}>${o.n}<small>${lock?'Forschung nötig':'Qualität +'+o.q+(o.e?', Öko +'+o.e:'')+', Kosten '+(o.c>=0?'+':'−')+nf0.format(Math.abs(o.c*100))+' %'}</small></button>`;}).join('')}</div></div>`).join('')+dzSummary()+`<div class="close"><button class="btn" type="button" data-act="dzn">Weiter zu Preis und Name</button><button class="btn ghost" type="button" data-act="dzb">Zurück</button></div>`;
+    const m=MI[dz.m],D=marketD(dz.m);
+    h+=`<p class="small mut" style="margin-top:-6px">${m.n}: Jede Materialart ist ein eigenes Marktsegment mit eigener Nachfrage und eigenem Preisniveau.${full?' Dein Sortiment ist voll: Du kannst nur bestehende Produkte durch Nachfolger ersetzen.':''}</p><div class="mgrid">${SORTS[dz.m].map(s=>{const cur=G.prods[pidOf(dz.m,s.id)],lock=s.r&&!G.res[s.r],dis=lock||(!cur&&full);return `<button class="mcard" type="button" style="border-left-color:${m.col}" data-act="dzso" data-id="${s.id}" ${dis?'disabled':''}><b>${s.n}</b><small>${s.d}</small><small>Segment ${nf0.format(s.seg*100)} % des Marktes, ca. ${fmtU(D*s.seg,m.u)} pro Woche</small><small>Preisniveau ${eur2(refP(dz.m)*s.pf)}/${m.u}</small><small><b>${lock?'Forschung nötig: '+RSI[s.r].n:cur?'im Sortiment: '+escH(cur.name)+' (wird ersetzt)':full?'Sortiment voll':'neu im Sortiment'}</b></small></button>`;}).join('')}</div><div class="close"><button class="btn ghost" type="button" data-act="dzb">Zurück</button></div>`;
+  }else if(dz.step===3){
+    const m=MI[dz.m],SP=SPECS[dz.m],s=SO(dz.m,dz.so);
+    h+=`<p class="small mut" style="margin-top:-6px">${s.n}: ${s.d}. Eine ${SP.n}, die nicht zum Einsatzzweck passt, kostet 6 Qualitätspunkte.</p>
+    <div class="slot"><b>${SP.n}</b><div class="seg">${SP.o.map((o,t)=>{const lock=o.r&&!G.res[o.r],fit=fitOk(dz.m,dz.so,t);return `<button type="button" data-act="dzsp" data-t="${t}" aria-pressed="${dz.sp===t}" ${lock?'disabled':''}>${o.n}<small>${lock?'Forschung nötig':(fit?'passt':'passt nicht, −6')+', Preis '+(o.pf>=1?'+':'−')+nf0.format(Math.abs(o.pf-1)*100)+' %'+(o.e?', Öko +'+o.e:'')}</small></button>`;}).join('')}</div></div>`+
+    SLOTS.map((S,i)=>`<div class="slot"><b>${S.n}</b><div class="seg">${S.o.map((o,t)=>{const lock=o.r&&!G.res[o.r];return `<button type="button" data-act="dzs" data-i="${i}" data-t="${t}" aria-pressed="${dz.sl[i]===t}" ${lock?'disabled':''}>${o.n}<small>${lock?'Forschung nötig':'Qualität +'+o.q+(o.e?', Öko +'+o.e:'')+', Kosten '+(o.c>=0?'+':'−')+nf0.format(Math.abs(o.c*100))+' %'}</small></button>`;}).join('')}</div></div>`).join('')+dzSummary()+`<div class="close"><button class="btn" type="button" data-act="dzn">Weiter zu Preis und Name</button><button class="btn ghost" type="button" data-act="dzb">Zurück</button></div>`;
   }else{
-    h+=dzStep3();
+    h+=dzStep4();
   }
   setModal(h,false,true);
 }
-function dzStep3(){
-  const m=MI[dz.m],ref=refP(dz.m),sc=scoreOf(dz.sl),vc=varOf(dz.m,dz.sl),cost=devCost(),wk=devWeeks();
-  const sp=marketSplit(dz.m,{score:sc,e:ecoOf(dz.sl),price:dz.price}),us=sp.rows.find(r=>r.id==='us');
-  const lo=+(ref*0.7).toFixed(2),hi=+(ref*1.5).toFixed(2),stp=m.p<10?0.01:0.1;
-  return `<div class="f"><label for="dzName">Produktname</label><input id="dzName" maxlength="32" value="${escH(dz.name)}" autocomplete="off"></div>
-   <div class="ctl"><label for="dzPrice">Verkaufspreis je ${m.u} <output id="dzPo">${eur2(dz.price)}</output></label><input type="range" id="dzPrice" min="${lo}" max="${hi}" step="${stp}" value="${dz.price}" style="--p:${(dz.price-lo)/(hi-lo)*100}%"><div class="hint">Marktüblich ca. ${eur2(ref)}. Konkurrenz: ${sp.rows.filter(r=>r.id!=='us').map(r=>escH(r.n.split(' ')[0])+' '+eur2(r.price)).join(', ')}</div></div>
-   <div class="dsum" id="dzLive"><div><span>Deckungsbeitrag</span><b>${eur2(dz.price-vc)}/${m.u}</b></div><div><span>Marktanteil heute</span><b>${pct(us.share*100,0)}</b></div><div><span>Nachfrage pro Woche</span><b>${fmtU(us.d,m.u)}</b></div><div><span>Bewertung</span><b>${starsHTML(starsOf(sc))}</b></div></div>
-   <p>Entwicklung: <b>${eur(cost)}</b> und <b>${wk} Wochen</b>. Danach bringst du das Produkt automatisch auf den Markt.</p>
-   <div class="close"><button class="btn" type="button" data-act="dzgo" ${G.cash<cost?'disabled':''}>Entwicklung starten</button><button class="btn ghost" type="button" data-act="dzb">Zurück</button>${G.cash<cost?'<span>Nicht genug Geld. Ein Kredit hilft (Finanzen).</span>':''}</div>`;
+function dzHyp(){return {score:dzScore(),e:prodEco(dz.m,dz.sp,dz.sl),price:dz.price,sp:dz.sp};}
+function dzLiveHTML(){const m=MI[dz.m],vc=varOf(dz.m,dz.sl,dz.so,dz.sp),us=segSplit(dz.m,dz.so,dzHyp()).rows.find(r=>r.id==='us');return `<div><span>Deckungsbeitrag</span><b>${eur2(dz.price-vc)}/${m.u}</b></div><div><span>Anteil im Segment</span><b>${pct(us.share*100,0)}</b></div><div><span>Nachfrage pro Woche</span><b>${fmtU(us.d,m.u)}</b></div><div><span>Bewertung</span><b>${starsHTML(starsOf(dzScore()))}</b></div>`;}
+function dzStep4(){
+  const m=MI[dz.m],ref=prodRef(dz.m,dz.so,dz.sp),cost=devCost(),wk=devWeeks();
+  const sp=segSplit(dz.m,dz.so,dzHyp());
+  const lo=+(ref*0.7).toFixed(2),hi=+(ref*1.5).toFixed(2),stp=ref<10?0.01:0.1;
+  dz.price=clamp(dz.price,lo,hi);
+  const full=!G.prods[pidOf(dz.m,dz.so)]&&prodCount()>=PSLOTS[G.site];
+  return `<p class="small mut" style="margin-top:-6px">${prodLabel({m:dz.m,so:dz.so,sp:dz.sp})}</p><div class="f"><label for="dzName">Produktname</label><input id="dzName" maxlength="32" value="${escH(dz.name)}" autocomplete="off"></div>
+   <div class="ctl"><label for="dzPrice">Verkaufspreis je ${m.u} <output id="dzPo">${eur2(dz.price)}</output></label><input type="range" id="dzPrice" min="${lo}" max="${hi}" step="${stp}" value="${dz.price}" style="--p:${(dz.price-lo)/(hi-lo)*100}%"><div class="hint">Marktüblich ca. ${eur2(ref)}. Konkurrenz im Segment: ${sp.rows.filter(r=>r.id!=='us').map(r=>escH(r.n.split(' ')[0])+' '+eur2(r.price)).join(', ')}</div></div>
+   <div class="dsum" id="dzLive">${dzLiveHTML()}</div>
+   <p>Entwicklung: <b>${eur(cost)}</b> und <b>${wk} Wochen</b>. Danach kommt das Produkt automatisch auf den Markt.</p>
+   <div class="close"><button class="btn" type="button" data-act="dzgo" ${G.cash<cost||full?'disabled':''}>Entwicklung starten</button><button class="btn ghost" type="button" data-act="dzb">Zurück</button>${G.cash<cost?'<span>Nicht genug Geld. Ein Kredit hilft (Finanzen).</span>':''}</div>`;
 }
-function dzLive(){
-  const m=MI[dz.m],sc=scoreOf(dz.sl),vc=varOf(dz.m,dz.sl),sp=marketSplit(dz.m,{score:sc,e:ecoOf(dz.sl),price:dz.price}),us=sp.rows.find(r=>r.id==='us');
-  $('#dzPo').textContent=eur2(dz.price);
-  $('#dzLive').innerHTML=`<div><span>Deckungsbeitrag</span><b>${eur2(dz.price-vc)}/${m.u}</b></div><div><span>Marktanteil heute</span><b>${pct(us.share*100,0)}</b></div><div><span>Nachfrage pro Woche</span><b>${fmtU(us.d,m.u)}</b></div><div><span>Bewertung</span><b>${starsHTML(starsOf(sc))}</b></div>`;
-}
+function dzLive(){$('#dzPo').textContent=eur2(dz.price);$('#dzLive').innerHTML=dzLiveHTML();}
 const MACT={
   found:()=>{const v=($('#fName').value||'').trim().slice(0,32);G.name=v||'Steinbach Baustoffe';G.started=true;feedAdd('ok','Gegründet: '+G.name+' (e. K.). Entwickle jetzt dein erstes Produkt.');speed=1;tab='produkte';sceneKey='';nextModal();},
   close:()=>nextModal(),
@@ -1199,11 +1274,13 @@ const MACT={
   qz:b=>qzAnswer(b),
   school:()=>schoolModal(),
   restart:()=>{initGame();MQ.length=0;queueModalAfter(foundModal);},
-  dzm:b=>{dz.m=b.dataset.id;dz.sl=G.prods[dz.m]?G.prods[dz.m].sl.slice():[0,0,0,0,0];dzInit();dz.step=2;renderDesign();},
+  dzm:b=>{dz.m=b.dataset.id;dz.step=2;renderDesign();},
+  dzso:b=>{dz.so=b.dataset.id;const cur=G.prods[pidOf(dz.m,dz.so)];dz.sp=cur?cur.sp:defSp(dz.m,dz.so);dz.sl=cur?cur.sl.slice():[0,0,0,0,0];dz.nameEd=false;dzInit();dz.step=3;renderDesign();},
+  dzsp:b=>{dz.sp=+b.dataset.t;renderDesign();},
   dzs:b=>{dz.sl[+b.dataset.i]=+b.dataset.t;renderDesign();},
-  dzn:()=>{dz.step=3;renderDesign();},
+  dzn:()=>{if(!dz.nameEd)dz.name=dzDefName();dz.price=+prodRef(dz.m,dz.so,dz.sp).toFixed(2);dz.step=4;renderDesign();},
   dzb:()=>{dz.step--;renderDesign();},
-  dzgo:()=>{const cost=devCost();if(G.cash<cost)return;G.cash-=cost;G.wk.dev+=cost;const w=devWeeks();G.dev={m:dz.m,sl:dz.sl.slice(),name:(dz.name||'').trim().slice(0,32)||MI[dz.m].kurz,price:dz.price,left:w,total:w};feedAdd('info','Entwicklung gestartet: '+G.dev.name+' ('+w+' Wochen, '+eur(cost)+').');if(speed===0)speed=1;nextModal();}
+  dzgo:()=>{const cost=devCost(),pid=pidOf(dz.m,dz.so);if(G.cash<cost||(!G.prods[pid]&&prodCount()>=PSLOTS[G.site]))return;G.cash-=cost;G.wk.dev+=cost;const w=devWeeks();G.dev={pid,m:dz.m,so:dz.so,sp:dz.sp,sl:dz.sl.slice(),name:(dz.name||'').trim().slice(0,32)||dzDefName(),price:dz.price,left:w,total:w};feedAdd('info','Entwicklung gestartet: '+G.dev.name+' ('+w+' Wochen, '+eur(cost)+').');if(speed===0)speed=1;nextModal();}
 };
 function queueModalAfter(fn){nextModal();queueModal(fn);}
 
@@ -1291,16 +1368,18 @@ const PANELS={
      <div class="card"><h3>Ziele</h3>${goalsHTML()}</div>
      <div class="card"><h3>Betrieb</h3>${meter('Betriebsklima',G.klima,'','beeinflusst die Produktivität um bis zu ±15 %')}${meter('Arbeitssicherheit',G.sicher,'k','ca. '+nf1.format(pa*52)+' Unfälle pro Jahr')}${meter('Bekanntheit',G.brand,'g','mehr Bekanntheit, mehr Kunden')}
       <div class="row" style="margin-top:8px"><span>Know-how pro Woche</span><b class="num">+${khRate()}</b></div><div class="row"><span>Leitzins der EZB<small>Spielwert, ändert sich mit den Nachrichten</small></span><b class="num">${nf2.format(G.lz)} %</b></div></div>
-     <div class="card"><h3>Letzte Woche</h3>${L?`<div class="row"><span>Umsatz</span><b class="num">${eur(L.rev)}</b></div><div class="row"><span>Kosten</span><b class="num">${eur(L.rev-L.prof)}</b></div><div class="row"><span>Gewinn</span><b class="num ${L.prof<0?'neg':'pos'}">${eur(L.prof)}</b></div>${Object.keys(G.prods).map(m=>`<div class="row"><span>${MI[m].n}</span><b class="num">${fmtU(G.prods[m].sales,MI[m].u)}</b></div>`).join('')}`:'<p class="mut">Starte die Zeit mit dem Play-Knopf oben.</p>'}</div>
+     <div class="card"><h3>Letzte Woche</h3>${L?`<div class="row"><span>Umsatz</span><b class="num">${eur(L.rev)}</b></div><div class="row"><span>Kosten</span><b class="num">${eur(L.rev-L.prof)}</b></div><div class="row"><span>Gewinn</span><b class="num ${L.prof<0?'neg':'pos'}">${eur(L.prof)}</b></div>${Object.values(G.prods).map(p=>`<div class="row"><span>${escH(p.name)}</span><b class="num">${fmtU(p.sales||0,MI[p.m].u)}</b></div>`).join('')}`:'<p class="mut">Starte die Zeit mit dem Play-Knopf oben.</p>'}</div>
     </div>`;
   },
   produkte:()=>{
-    const dev=G.dev?`<div class="card" style="margin-bottom:14px"><h3>In Entwicklung: ${escH(G.dev.name)}</h3><div class="pbar"><i style="width:${(1-G.dev.left/G.dev.total)*100}%"></i></div><p class="small" style="margin:6px 0 0">${MI[G.dev.m].n}, noch ${G.dev.left} ${G.dev.left===1?'Woche':'Wochen'}</p></div>`:`<button class="btn big" type="button" data-act="design">Neues Produkt entwickeln</button>`;
-    const ps=MKT.filter(m=>G.prods[m.id]);
-    return dev+(ps.length?`<div class="cards">${ps.map(m=>{const p=G.prods[m.id],ref=refP(m.id),vc=varOf(m.id,p.sl),lo=+(ref*0.7).toFixed(2),hi=+(ref*1.5).toFixed(2);return `<div class="card" style="border-top:6px solid ${m.col}"><div class="ph2"><div><h3>${escH(p.name)}</h3><span class="small mut">${m.n}, ${p.gen}. Generation, seit ${dateTxt(p.rel)}</span></div>${starsHTML(starsOf(p.score))}</div>
-      <div class="ctl"><label for="pr-${m.id}">Preis je ${m.u} <output id="po-${m.id}">${eur2(p.price)}</output></label><input type="range" id="pr-${m.id}" data-act="price" data-id="${m.id}" min="${lo}" max="${hi}" step="${m.p<10?0.01:0.1}" value="${p.price}" style="--p:${clamp((p.price-lo)/(hi-lo),0,1)*100}%"><div class="hint">Marktüblich ca. ${eur2(ref)}, variable Kosten ${eur2(vc)}, Deckungsbeitrag <b id="pd-${m.id}">${eur2(p.price-vc)}</b></div></div>
-      <div class="fc3"><div><span>Absatz letzte Woche</span><b>${fmtU(p.sales,m.u)}</b></div><div><span>Marktanteil</span><b>${pct((G.share[m.id]||0)*100,0)}</b></div><div><span>Qualität</span><b>${p.score} / ${Math.round(expectQ())}</b></div></div>
-      <button class="btn ghost" type="button" data-act="design" data-id="${m.id}" ${G.dev?'disabled':''}>Nachfolger entwickeln</button></div>`;}).join('')}</div>`:'<div class="card"><h3>Noch kein Produkt</h3><p>Entwickle dein erstes Produkt: Schotter und Splitt kannst du sofort herstellen. Mit Standardkomponenten liegt die Qualität unter dem Marktstandard; ein günstiger Preis gleicht das am Anfang aus.</p></div>');
+    const dev=G.dev?`<div class="card" style="margin-bottom:14px"><h3>In Entwicklung: ${escH(G.dev.name)}</h3><div class="pbar"><i style="width:${(1-G.dev.left/G.dev.total)*100}%"></i></div><p class="small" style="margin:6px 0 0">${MI[G.dev.m].n}: ${prodLabel(G.dev)}, noch ${G.dev.left} ${G.dev.left===1?'Woche':'Wochen'}</p></div>`:`<button class="btn big" type="button" data-act="design">Neues Produkt entwickeln</button>`;
+    const n=Object.keys(G.prods).length;
+    const head=`<p class="small mut" style="margin:0 0 12px">Sortiment: ${prodCount()} von ${PSLOTS[G.site]} Plätzen${G.site<3?' (nächste Standortstufe: '+PSLOTS[G.site+1]+')':''}. Jede Materialart ist ein eigenes Marktsegment.</p>`;
+    if(!n)return dev+head+'<div class="card"><h3>Noch kein Produkt</h3><p>Entwickle dein erstes Produkt. Im Markt für Gesteinskörnungen stehen dir sofort Kies, Sand, Schotter, Splitt und Frostschutzgemisch offen. Mit Standardkomponenten liegt die Qualität unter dem Marktstandard; ein günstiger Preis gleicht das am Anfang aus.</p></div>';
+    return dev+head+MKT.filter(m=>SORTS[m.id].some(s=>G.prods[pidOf(m.id,s.id)])).map(m=>`<h3 style="margin:16px 0 8px">${m.n}</h3><div class="cards">${SORTS[m.id].filter(s=>G.prods[pidOf(m.id,s.id)]).map(s=>{const pid=pidOf(m.id,s.id),p=G.prods[pid],ref=prodRef(p.m,p.so,p.sp),vc=varOf(p.m,p.sl,p.so,p.sp),lo=+(ref*0.7).toFixed(2),hi=+(ref*1.5).toFixed(2);return `<div class="card" style="border-top:6px solid ${m.col}"><div class="ph2"><div><h3>${escH(p.name)}</h3><span class="small mut">${prodLabel(p)}, ${p.gen}. Generation, seit ${dateTxt(p.rel)}</span></div>${starsHTML(starsOf(p.score))}</div>
+      <div class="ctl"><label for="pr-${pid}">Preis je ${m.u} <output id="po-${pid}">${eur2(p.price)}</output></label><input type="range" id="pr-${pid}" data-act="price" data-id="${pid}" min="${lo}" max="${hi}" step="${ref<10?0.01:0.1}" value="${p.price}" style="--p:${clamp((p.price-lo)/(hi-lo),0,1)*100}%"><div class="hint">Marktüblich ca. ${eur2(ref)}, variable Kosten ${eur2(vc)}, Deckungsbeitrag <b id="pd-${pid}">${eur2(p.price-vc)}</b></div></div>
+      <div class="fc3"><div><span>Absatz letzte Woche</span><b>${fmtU(p.sales||0,m.u)}</b></div><div><span>Anteil im Segment</span><b>${pct((p.share||0)*100,0)}</b></div><div><span>Qualität</span><b>${p.score} / ${Math.round(expectQ())}</b></div></div>
+      <div class="close" style="margin-top:4px"><button class="btn ghost" type="button" data-act="design" data-id="${pid}" ${G.dev?'disabled':''}>Nachfolger entwickeln</button><button class="btn ghost" type="button" data-act="delist" data-id="${pid}">Auslisten</button></div></div>`;}).join('')}</div>`).join('');
   },
   forschung:()=>{
     const cur=G.resCur?`<div class="card" style="margin-bottom:14px"><h3>Forschung läuft: ${RSI[G.resCur.id].n}</h3><div class="pbar"><i style="width:${(1-G.resCur.left/G.resCur.total)*100}%"></i></div><p class="small" style="margin:6px 0 0">noch ${G.resCur.left} Wochen</p></div>`:'<p class="mut" style="margin-top:0">Kein Forschungsprojekt läuft. Es kann immer nur eines laufen.</p>';
@@ -1315,7 +1394,9 @@ const PANELS={
      <p class="small mut">Kündigung: Bis zum Ende der Frist läuft der Lohn weiter (Spiel: 2 Wochen in der Probezeit, sonst 4). Azubis sind nur in der Probezeit von 4 Monaten frei kündbar.</p>`;
   },
   marketing:()=>`<div class="card" style="margin-bottom:14px">${meter('Bekanntheit',G.brand,'g','Jede Woche gehen 1,5 % verloren. Vertrieb, Kampagnen und gute Bewertungen bauen sie auf.')}</div><div class="cards">${CAMPS.map(c=>{const act=G.camps.find(x=>x.id===c.id);return `<div class="card"><h3>${c.n}</h3><div class="row"><span>Wirkung<small>Bekanntheit +${c.b} über ${c.w} Wochen${c.klima?', Betriebsklima +'+c.klima:''}</small></span><b class="num">${eur(c.c)}</b></div><div class="row"><span>${act?'läuft noch '+act.left+' Wochen':'bereit'}</span><button class="btn" type="button" data-act="camp" data-id="${c.id}" ${act||G.cash<c.c?'disabled':''}>Starten</button></div></div>`;}).join('')}</div>`,
-  markt:()=>`<div class="cards">${MKT.map(m=>{const sp=marketSplit(m.id),ok=G.unlocked[m.id];return `<div class="card" style="border-top:6px solid ${m.col};${ok?'':'opacity:.75'}"><div class="ph2"><div><h3>${m.n}</h3><span class="small mut">Nachfrage ca. ${fmtU(sp.D,m.u)} pro Woche, Konjunktur ${pct(G.konj[m.id]*100,0)}</span></div></div>${sp.rows.sort((a,b)=>b.share-a.share).map(r=>`<div class="mrow ${r.id==='us'?'us':''}"><span class="nm"><i class="dt" style="background:${r.col}"></i><span>${escH(r.n)}</span></span><span class="num">${eur2(r.price)}</span><span class="pbar"><i style="width:${r.share*100}%;background:${r.col}"></i></span><span class="num">${pct(r.share*100,0)}</span></div>`).join('')}<p class="small mut" style="margin:8px 0 0">${ok?(G.prods[m.id]?'':'Du hast hier noch kein Produkt.'):'Gesperrt: erforsche '+RSI[m.id].n+'.'} Qualitätsstandard ${Math.round(expectQ())} Punkte.</p></div>`;}).join('')}</div><p class="small mut">Regionale Baustoffmärkte sind oft Oligopole: wenige Anbieter, die auf Preise der anderen reagieren.</p>`,
+  markt:()=>`<div class="cards">${MKT.map(m=>{const sp=marketSplit(m.id),ok=G.unlocked[m.id];return `<div class="card" style="border-top:6px solid ${m.col};${ok?'':'opacity:.75'}"><div class="ph2"><div><h3>${m.n}</h3><span class="small mut">Nachfrage ca. ${fmtU(sp.D,m.u)} pro Woche, Konjunktur ${pct(G.konj[m.id]*100,0)}</span></div></div>${sp.rows.sort((a,b)=>b.share-a.share).map(r=>`<div class="mrow ${r.id==='us'?'us':''}"><span class="nm"><i class="dt" style="background:${r.col}"></i><span>${escH(r.n)}</span></span><span class="num">${r.price===null?'':eur2(r.price)}</span><span class="pbar"><i style="width:${r.share*100}%;background:${r.col}"></i></span><span class="num">${pct(r.share*100,0)}</span></div>`).join('')}
+    <div style="margin-top:10px">${SORTS[m.id].map(s=>{const p=G.prods[pidOf(m.id,s.id)],lock=s.r&&!G.res[s.r];return `<div class="row" style="padding:5px 0"><span>${s.n}<small>Segment ${nf0.format(s.seg*100)} %</small></span><span class="small" style="text-align:right">${!ok?'':p?'<b>'+escH(p.name)+'</b>, '+pct((p.share||0)*100,0):lock?'Forschung: '+RSI[s.r].n:'<span class="mut">noch frei</span>'}</span></div>`;}).join('')}</div>
+    <p class="small mut" style="margin:8px 0 0">${ok?'':'Gesperrt: erforsche '+RSI[m.id].n+'. '}Qualitätsstandard ${Math.round(expectQ())} Punkte.</p></div>`;}).join('')}</div><p class="small mut">Regionale Baustoffmärkte sind oft Oligopole: wenige Anbieter, die auf Preise der anderen reagieren. Die Konkurrenz bietet alle Materialarten ihrer Märkte an.</p>`,
   finanzen:()=>{
     const F=FORMS[G.form],Y=G.ytd,prof=Y.rev-Y.mat-Y.pers-Y.site-Y.mkt-Y.res-Y.dev-Y.zins-Y.sonst;
     const rows=[['Umsatzerlöse',Y.rev],['Material, Energie',-Y.mat],['Personal',-Y.pers],['Standort',-Y.site],['Forschung und Entwicklung',-(Y.res+Y.dev)],['Marketing',-Y.mkt],['Zinsen',-Y.zins],['Sonstiges',-Y.sonst]];
@@ -1373,12 +1454,13 @@ gp.addEventListener('click',e=>{
   if(a==='design')openDesign(id);else if(a==='site')upgradeSite();else if(a==='hire')hire(id);
   else if(a==='fire'){if(b.dataset.sure){fire(+id);}else{b.dataset.sure='1';b.textContent='Sicher?';setTimeout(()=>{if(b.isConnected){b.textContent='Kündigen';delete b.dataset.sure;}},3500);}}
   else if(a==='res')startRes(id);else if(a==='camp')campaign(id);else if(a==='loan')loan(+id);else if(a==='form')changeForm(id);else if(a==='school')queueModal(schoolModal);
+  else if(a==='delist'){if(b.dataset.sure){const p=G.prods[id];if(p){delete G.prods[id];feedAdd('info',p.name+' wird aus dem Sortiment genommen.');panelHTML='';renderAll();}}else{b.dataset.sure='1';b.textContent='Wirklich auslisten?';setTimeout(()=>{if(b.isConnected){b.textContent='Auslisten';delete b.dataset.sure;}},3500);}}
   else if(a==='reset'){if(b.dataset.sure){initGame();speed=0;sceneKey='';panelHTML='';save();renderAll();queueModal(foundModal);}else{b.dataset.sure='1';b.textContent='Wirklich alles neu?';setTimeout(()=>{if(b.isConnected){b.textContent='Spiel neu starten';delete b.dataset.sure;}},3500);}}
 });
-gp.addEventListener('input',e=>{const r=e.target;if(r.dataset.act!=='price')return;const m=r.dataset.id,p=G.prods[m];if(!p)return;p.price=+r.value;$('#po-'+m).textContent=eur2(p.price);$('#pd-'+m).textContent=eur2(p.price-varOf(m,p.sl));setRangeFill(r);});
+gp.addEventListener('input',e=>{const r=e.target;if(r.dataset.act!=='price')return;const id=r.dataset.id,p=G.prods[id];if(!p)return;p.price=+r.value;$('#po-'+id).textContent=eur2(p.price);$('#pd-'+id).textContent=eur2(p.price-varOf(p.m,p.sl,p.so,p.sp));setRangeFill(r);});
 gp.addEventListener('change',e=>{if(e.target.dataset.act==='price'){save();e.target.blur();panelHTML='';renderPanel(true);}});
 $('#gm').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled&&MACT[b.dataset.act])MACT[b.dataset.act](b);});
-$('#gm').addEventListener('input',e=>{if(e.target.id==='dzPrice'){dz.price=+e.target.value;setRangeFill(e.target);dzLive();}else if(e.target.id==='dzName')dz.name=e.target.value;});
+$('#gm').addEventListener('input',e=>{if(e.target.id==='dzPrice'){dz.price=+e.target.value;setRangeFill(e.target);dzLive();}else if(e.target.id==='dzName'){dz.name=e.target.value;dz.nameEd=true;}});
 $('#gm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fName'){e.preventDefault();MACT.found();}});
 
 /* ---------- Zustand und Speicher ---------- */
@@ -1743,11 +1825,15 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- Start ---------- */
+function migrate(){
+  const np={};for(const k in G.prods){const p=G.prods[k];if(p.m){np[k]=p;continue;}const so=k==='sch'?'schotter':SORTS[k][0].id;Object.assign(p,{m:k,so,sp:defSp(k,so),share:0});np[pidOf(k,so)]=p;}G.prods=np;
+  if(G.dev&&!G.dev.pid){const k=G.dev.m,so=k==='sch'?'schotter':SORTS[k][0].id;Object.assign(G.dev,{so,sp:defSp(k,so),pid:pidOf(k,so)});}
+}
 function start(data){
   let st=data&&data.G?data:null;
   if(!st){try{st=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){st=null;}}
   let old=null;if(!st){try{old=JSON.parse(localStorage.getItem(KEY1)||'null');}catch(e){old=null;}}
-  if(st&&st.G&&st.G.v===2&&Array.isArray(st.G.staff)){G=st.G;G.wk=G.wk||zero();G.ytd=G.ytd||zero();G.reports=G.reports||[];G.warned=G.warned||{};}else initGame();
+  if(st&&st.G&&st.G.v===2&&Array.isArray(st.G.staff)){G=st.G;G.wk=G.wk||zero();G.ytd=G.ytd||zero();G.reports=G.reports||[];G.warned=G.warned||{};migrate();}else initGame();
   QS=(st&&st.QS)||(old&&old.QS)||{};E=(st&&st.E)||(old&&old.E)||null;
   speed=0;
   renderCats();nextQ();calcBN();calcBE();calcKZ();calcMK();calcFR();route();
